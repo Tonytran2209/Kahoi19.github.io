@@ -1,26 +1,38 @@
-# ROMACO concept website
+# Concept Library — F.Learning Studio
 
-Website tĩnh HTML/CSS/JavaScript, mã nguồn tại `clients/romaco/index.html`.
+Website tĩnh HTML/CSS/JavaScript, không cần cài dependency hay build.
+
+## Các trang
+
+- `/`: Concept Library (`index.html`), có tìm kiếm và lọc concept.
+- `/clients/romaco/`: trang concept ROMACO (`clients/romaco/index.html`).
 
 ## Deploy lên Vercel
 
-1. Trong Vercel, chọn **Add New → Project** và import `Tonytran2209/Kahoi19.github.io`.
-2. Chọn nhánh production `main`, giữ **Root Directory** ở gốc repo (`.`).
-3. Framework Preset: **Other**. File `vercel.json` đã cấu hình không chạy install/build và dùng Output Directory `clients/romaco`.
-4. Chọn **Deploy**. Không cần biến môi trường.
+1. Chọn **Add New → Project** và import repo `Kahoi19/Kahoi19.github.io`.
+2. Production Branch: `main`.
+3. Giữ **Root Directory** ở gốc repo (`.`), **Framework Preset: Other**.
+4. `vercel.json` đã đặt **Output Directory: .**, **Build Command** và **Install Command** trống. Không chọn riêng `clients/romaco`, vì sẽ mất trang thư viện.
+5. Không cần biến môi trường. Bấm **Deploy**.
 
-Trang chính được phục vụ tại `/`. Đường dẫn `/clients/romaco/` và các đường dẫn bên trong được chuyển hướng về đường dẫn tương ứng tại gốc.
+Sau khi deploy, kiểm tra cả `/` và `/clients/romaco/`. Không thêm rewrite tất cả URL về `index.html`: hai trang là các tài liệu HTML độc lập.
 
-## Xem trên máy
+## Xem local
+
+Tại gốc repo:
 
 ```sh
-python3 -m http.server 8000 --directory clients/romaco
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Mở http://localhost:8000.
+Mở http://127.0.0.1:8080/.
 
-## Giới hạn hiện tại
+## Thêm concept
 
-- Form liên hệ là demo, chưa kết nối email/API và không gửi dữ liệu.
-- Ảnh sản phẩm tải từ website ROMACO, cần kết nối Internet và phụ thuộc nguồn bên ngoài.
-- Đây là concept mockup của F.Learning Studio, chưa được ROMACO phê duyệt; thông tin này đã có trên trang.
+Thêm trang vào `clients/<ten-client>/index.html`, rồi thêm mục tương ứng vào mảng `CONCEPTS` trong `index.html`. Dùng đường dẫn từ gốc như `/clients/<ten-client>/`.
+
+## Giới hạn
+
+- Form ROMACO hiện là demo, chưa gửi dữ liệu tới email/API.
+- Font, logo và ảnh từ nguồn bên ngoài cần Internet.
+- Các trang là concept của F.Learning Studio, chưa phải website chính thức của khách hàng.

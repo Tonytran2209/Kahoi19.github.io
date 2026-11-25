@@ -3,12 +3,5 @@
   "framework": null,
   "buildCommand": "",
   "installCommand": "",
-  "outputDirectory": "clients/romaco",
-  "redirects": [
-    {
-      "source": "/clients/romaco/:path*",
-      "destination": "/:path*",
-      "permanent": true
-    }
-  ]
+  "outputDirectory": "."
 }

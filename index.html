@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Concept Library | F.Learning Studio</title>
+  <link rel="icon" href="https://flearningstudio.com/wp-content/uploads/2026/02/svg_icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rethink+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* F.Learning design tokens (from flearningstudio.com global kit) */
+    :root {
+      --orange: #FF9333;
+      --orange-d: #DE7F2B;
+      --yellow: #FFCC21;
+      --cream: #FCF8F3;
+      --peach: #FFEADA;
+      --ink: #303030;
+      --text: #595959;
+      --line: #EAE3D9;
+      --white: #fff;
+      /* sector pastels */
+      --t-pharma: #E5F7FF;
+      --t-health: #E2F3E6;
+      --t-edu: #FFF6DD;
+      --t-corp: #EEE9FF;
+      --t-ngo: #FFDEDF;
+      --radius: 12px;
+      --head: "Rethink Sans", sans-serif;
+      --body: "Inter", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--body);
+      font-size: 16px;
+      line-height: 24px;
+      letter-spacing: -0.2px;
+      color: var(--text);
+      background: var(--cream);
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(252, 248, 243, .92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+    .nav img { height: 28px; display: block; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      font: 500 16px/24px var(--body);
+      color: #000; text-decoration: none;
+      background: var(--orange);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn:hover { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .btn.sm { padding: 6px 16px; font-size: 14px; }
+    .btn.yellow { background: var(--yellow); }
+
+    /* Hero */
+    .hero { text-align: center; padding: 72px 0 40px; }
+    .pill {
+      display: inline-block;
+      background: var(--peach);
+      border-radius: var(--radius);
+      padding: 4px 14px;
+      font-size: 14px;
+    }
+    h1 {
+      font: 700 clamp(34px, 5vw, 54px)/1.15 var(--head);
+      color: var(--ink);
+      margin: 18px auto 16px;
+      max-width: 760px;
+    }
+    h1 mark { background: linear-gradient(transparent 60%, var(--yellow) 60%); color: inherit; }
+    .hero p { max-width: 600px; margin: 0 auto; font-size: 18px; line-height: 26px; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+      margin: 24px 0 28px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      font: 500 14px/22px var(--body);
+      color: var(--ink);
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+    .search {
+      flex: 0 1 280px;
+      font: 400 14px/22px var(--body);
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--ink);
+    }
+    .search:focus, .chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    .count { font-size: 14px; color: var(--text); margin-bottom: 14px; }
+
+    /* Grid + cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+      padding-bottom: 72px;
+    }
+    .card {
+      display: flex; flex-direction: column;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--ink); box-shadow: 0 6px 0 var(--ink); }
+    .thumb {
+      position: relative;
+      height: 200px;
+      padding: 18px 18px 0;
+      overflow: hidden;
+    }
+    .thumb .frame {
+      position: relative;
+      height: 100%;
+      border: 1.5px solid var(--ink);
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      background: var(--white);
+      overflow: hidden;
+    }
+    .thumb .bar { height: 18px; border-bottom: 1px solid var(--line); display: flex; gap: 5px; align-items: center; padding-left: 8px; }
+    .thumb .bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+    .thumb iframe {
+      position: absolute; top: 18px; left: 0;
+      width: 400%; height: 1000px;
+      border: 0;
+      transform: scale(.25); transform-origin: 0 0;
+      pointer-events: none;
+    }
+    .body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+    .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+    .tag { font-weight: 600; color: var(--orange-d); text-transform: uppercase; letter-spacing: .4px; font-size: 12px; }
+    .status { border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 500; background: var(--cream); color: var(--ink); }
+    .status.live { background: var(--t-health); }
+    .card h3 { font: 600 22px/30px var(--head); color: var(--ink); margin: 8px 0 6px; }
+    .card p { margin: 0 0 18px; font-size: 14px; line-height: 22px; }
+    .card .go { margin-top: auto; font-weight: 600; color: var(--ink); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+    .card .go span { transition: transform .2s; }
+    .card:hover .go span { transform: translateX(4px); }
+    .empty { grid-column: 1 / -1; text-align: center; padding: 48px 0; }
+
+    /* CTA + footer */
+    .cta {
+      background: var(--ink); color: #d9d9d9;
+      border-radius: 20px;
+      padding: 40px;
+      display: flex; flex-wrap: wrap; gap: 20px;
+      align-items: center; justify-content: space-between;
+      margin-bottom: 48px;
+    }
+    .cta h2 { font: 700 28px/36px var(--head); color: var(--white); margin: 0 0 6px; }
+    .cta p { margin: 0; }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13px; line-height: 20px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+
+    @media (max-width: 600px) {
+      .hero { padding-top: 48px; }
+      .grid { grid-template-columns: 1fr; }
+      .cta { padding: 28px; }
+      .search { flex: 1 1 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="wrap">
+      <a href="https://flearningstudio.com/" target="_blank" rel="noopener" aria-label="F.Learning Studio">
+        <img src="https://flearningstudio.com/wp-content/uploads/2026/02/F-logo-h-b.svg" alt="F.Learning Studio">
+      </a>
+      <a class="btn sm" href="https://flearningstudio.com/contact/" target="_blank" rel="noopener">Contact us</a>
+    </div>
+  </nav>
+
+  <header class="hero wrap">
+    <span class="pill">Concept Library · F.Learning Studio</span>
+    <h1>Landing page concepts, <mark>built for your audience</mark></h1>
+    <p>Interactive previews our team prepares to show how your offer could be explained more clearly, visually and convincingly.</p>
+  </header>
+
+  <main class="wrap">
+    <div class="toolbar">
+      <div class="chips" id="chips" role="group" aria-label="Filter by sector"></div>
+      <input class="search" id="search" type="search" placeholder="Search concepts…" aria-label="Search concepts">
+    </div>
+    <div class="count" id="count"></div>
+    <div class="grid" id="grid"></div>
+
+    <section class="cta">
+      <div>
+        <h2>Want a concept for your team?</h2>
+        <p>Tell us what you need to explain. We'll show you how it could look.</p>
+      </div>
+      <a class="btn yellow" href="https://flearningstudio.com/contact/" target="_blank" rel="noopener">Talk to a Specialist</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Independent creative concepts by F.Learning Studio. Not official client websites or endorsements unless stated otherwise.</span>
+      <span>© F.Learning 2026</span>
+    </div>
+  </footer>
+
+  <script>
+    /* ====== ADD NEW CONCEPTS HERE ======
+       sector: pharma | health | edu | corp | ngo
+       status: "Concept" | "Live" | "In review" (any short label) */
+    const CONCEPTS = [
+      {
+        client: "ROMACO",
+        url: "/clients/romaco/",
+        sector: "pharma",
+        tag: "Industrial · Pharma",
+        status: "Concept",
+        date: "2026-11",
+        desc: "An interactive landing page concept showcasing integrated solid-dose manufacturing and process solutions."
+      }
+    ];
+
+    const SECTORS = {
+      pharma: { label: "Pharma & Industrial", tint: "var(--t-pharma)" },
+      health: { label: "Healthcare", tint: "var(--t-health)" },
+      edu:    { label: "Education & Publishing", tint: "var(--t-edu)" },
+      corp:   { label: "Corporate L&D", tint: "var(--t-corp)" },
+      ngo:    { label: "NGO", tint: "var(--t-ngo)" }
+    };
+
+    const grid = document.getElementById("grid");
+    const chipsEl = document.getElementById("chips");
+    const search = document.getElementById("search");
+    const countEl = document.getElementById("count");
+    let active = "all";
+
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // Only show chips for sectors that have concepts
+    const used = [...new Set(CONCEPTS.map(c => c.sector))];
+    const chipData = [["all", "All"], ...used.map(k => [k, (SECTORS[k] || { label: k }).label])];
+    chipsEl.innerHTML = chipData.map(([k, l]) =>
+      `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === "all"}">${esc(l)}</button>`).join("");
+    chipsEl.addEventListener("click", e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      active = b.dataset.k;
+      chipsEl.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+      render();
+    });
+    search.addEventListener("input", render);
+
+    function card(c) {
+      const s = SECTORS[c.sector] || { tint: "var(--peach)" };
+      const live = /live/i.test(c.status || "");
+      return `
+        <a class="card" href="${esc(c.url)}" target="_blank" rel="noopener">
+          <div class="thumb" style="background:${s.tint}">
+            <div class="frame">
+              <div class="bar"><i></i><i></i><i></i></div>
+              <iframe src="${esc(c.url)}" loading="lazy" tabindex="-1" aria-hidden="true" title=""></iframe>
+            </div>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="tag">${esc(c.tag)}</span>
+              ${c.status ? `<span class="status${live ? " live" : ""}">${esc(c.status)}</span>` : ""}
+            </div>
+            <h3>${esc(c.client)}</h3>
+            <p>${esc(c.desc)}</p>
+            <span class="go">View concept <span>→</span></span>
+          </div>
+        </a>`;
+    }
+
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      const list = CONCEPTS
+        .filter(c => active === "all" || c.sector === active)
+        .filter(c => !q || [c.client, c.tag, c.desc].join(" ").toLowerCase().includes(q))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      countEl.textContent = `${list.length} concept${list.length === 1 ? "" : "s"}`;
+      grid.innerHTML = list.length ? list.map(card).join("") : `<div class="empty">No concepts match your search.</div>`;
+    }
+    render();
+  </script>
+</body>
+</html>
