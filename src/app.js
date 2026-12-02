@@ -66,6 +66,7 @@ async function showSharedConcept(token) {
 async function route() {
   if (shareToken()) return showSharedConcept(shareToken());
   $('#back').textContent = 'Về thư viện';
+  $('#admin-toggle').setAttribute('aria-pressed','false');
   if (!session || !profile || recovery) return;
   const id = new URL(location.href).searchParams.get('concept');
   clearView(); $('#viewer').hidden = true; $('#library').hidden = false; $('#admin').hidden = true;
@@ -156,8 +157,8 @@ if (!url || !key) {
   $('#search').oninput=renderLibrary;
   $('#back').onclick=()=>{history.pushState({},'','/');notice();void enter(session);};
   $('#fullscreen').onclick=e=>run(e.target,async()=>{await $('#concept-frame').requestFullscreen();});
-  $('#admin-toggle').onclick=e=>run(e.target,async()=>{await loadAdmin();$('#admin').hidden=false;$('#library').hidden=true;});
-  $('#admin-close').onclick=()=>{$('#admin').hidden=true;$('#library').hidden=false;};
+  $('#admin-toggle').onclick=e=>run(e.target,async()=>{await loadAdmin();history.replaceState({},'','/');clearView();$('#viewer').hidden=true;$('#admin').hidden=false;$('#library').hidden=true;$('#admin-toggle').setAttribute('aria-pressed','true');});
+  $('#admin-close').onclick=()=>{$('#admin').hidden=true;$('#library').hidden=false;$('#admin-toggle').setAttribute('aria-pressed','false');};
   $('#share-concept').onchange=renderSharing;
   $('#share-toggle').onclick=e=>run(e.target,async()=>{
     const id=$('#share-concept').value, enabled=!shares.some(s=>s.concept_id===id);
