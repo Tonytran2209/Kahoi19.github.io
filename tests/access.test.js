@@ -70,3 +70,10 @@ test('profile email follows verified Auth email, without changing role',async()=
   const rows=(await as('authenticated',b,'select email,role from public.profiles'))[0].rows;
   assert.deepEqual(rows,[{email:'new@example.com',role:'viewer'}]);
 });
+
+test('trigger helpers are private and exposed RPCs run as invoker',async()=>{
+  const r=await db.query("select n.nspname, p.proname, p.prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('add_concept','set_user_role','new_profile','sync_profile_email','is_admin')");
+  assert.equal(r.rows.length,2);assert.ok(r.rows.every(p=>!p.prosecdef));
+  const access=await db.query("select has_function_privilege('authenticated','private.new_profile()','EXECUTE') a,has_function_privilege('authenticated','private.sync_profile_email()','EXECUTE') b");
+  assert.equal(access.rows[0].a,false);assert.equal(access.rows[0].b,false);
+});
