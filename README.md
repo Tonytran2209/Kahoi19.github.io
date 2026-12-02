@@ -11,7 +11,7 @@ Thư viện concept riêng tư: tải file HTML qua giao diện và phân quyề
 
 ## Cấu hình lần đầu
 
-1. Tạo project Supabase. Trong SQL Editor chạy **toàn bộ** `supabase/schema.sql` một lần. File này tạo bảng, trigger tài khoản, policies và RPC giao dịch. Không chạy lại trên schema đã tồn tại.
+1. Tạo project Supabase. Trong SQL Editor chạy **toàn bộ** `supabase/schema.sql`, sau đó `supabase/link-sharing.sql`, mỗi file một lần. File này tạo bảng, trigger tài khoản, policies và RPC giao dịch. Không chạy lại trên schema đã tồn tại.
 2. Trong Authentication → URL Configuration, đặt Site URL là domain production, thêm các Redirect URL hợp lệ (domain production và `http://localhost:5173/`, `http://localhost:5173/?recovery=1` khi phát triển). Bật email/password và email signup; nên giữ xác nhận email. Thiết lập SMTP cho email xác nhận/khôi phục khi vận hành production.
 3. Sao chép `.env.example` thành `.env`, điền Project URL và **publishable key** (hoặc legacy anon key). Không đưa secret/service-role key vào biến `VITE_*`: các biến này công khai trong bundle.
 4. `npm ci` rồi `npm run dev`. Tạo tài khoản của bạn qua màn hình đăng ký và xác nhận email.
@@ -26,6 +26,16 @@ Thư viện concept riêng tư: tải file HTML qua giao diện và phân quyề
 7. Bản ROMACO cũ được giữ làm mẫu trong `private/romaco.html`. Chọn file này trong giao diện để nhập vào database; tên concept ROMACO, ngành Pharma & Industrial. File mẫu không được đưa vào `dist`.
 
 Không cần service-role key hay backend Node riêng cho ứng dụng. Các quyền ghi admin được kiểm tra bên trong RPC/database, không phụ thuộc nút ẩn ở frontend.
+
+## Chia sẻ bằng link (không cần tài khoản)
+
+Admin → Quản trị → **Chia sẻ bằng link** → chọn concept → **Bật chia sẻ bằng link** → **Sao chép link**.
+
+Người nhận mở `/?share=<token>` để xem đúng concept, không phải đăng nhập. Link dùng token ngẫu nhiên, khác ID concept. Library và danh sách link vẫn riêng tư, chỉ admin bật/tắt được chia sẻ. **Tắt chia sẻ bằng link** sẽ chặn các lần tải tiếp theo. Tắt rồi bật lại tạo token mới, link cũ mất hiệu lực. Nội dung đã tải về không thể thu hồi. Không đưa link vào danh mục công khai nếu muốn chỉ người nhận biết link.
+
+Concept mới mặc định không có link chia sẻ. Quyền tài khoản cũ vẫn được giữ trong mục **Phân quyền tài khoản nâng cao**, không cần sử dụng khi chỉ muốn gửi demo bằng link.
+
+Với database đang dùng bản cũ, chỉ chạy `supabase/link-sharing.sql` một lần; không chạy lại schema.sql. Migration cho project production đã được áp dụng khi triển khai tính năng.
 
 ## Sử dụng
 
@@ -49,7 +59,7 @@ Trong Quản trị → Tài khoản và vai trò, cấp quyền admin hoặc chu
 
 ## Bảo vệ HTML
 
-- Không có bucket công khai, URL HTML tĩnh hoặc signed URL. HTML được tải qua truy vấn có session và RLS.
+- Không có bucket công khai hay URL HTML tĩnh. Truy cập riêng tư dùng session và RLS; truy cập chia sẻ dùng RPC chỉ trả đúng concept của token đang hoạt động, không mở quyền SELECT anonymous trên thư viện.
 - Viewer không thể tự cấp grants, sửa vai trò, thêm concept hoặc đọc profile người khác.
 - HTML hiển thị trong `iframe sandbox="allow-scripts allow-forms"`, không có `allow-same-origin`, popup hoặc top navigation. JavaScript concept vẫn chạy nhưng không đọc được DOM/localStorage/session của app. Điều này có thể hạn chế concept phụ thuộc cookie, popup, một số API hoặc CORS.
 - Tắt JavaScript/ẩn giao diện không thể bỏ qua RLS.

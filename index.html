@@ -22,8 +22,12 @@
     <label>Mô tả<textarea name="description" maxlength="2000" rows="3"></textarea></label><label>Trạng thái<select name="status"><option>Concept</option><option>In review</option><option>Live</option></select></label>
     <label>File HTML (tối đa 2 MB)<input name="file" type="file" accept=".html,.htm,text/html" required></label>
   </div><p class="hint">Sử dụng file HTML độc lập với CSS/JS nhúng sẵn; ảnh và tài nguyên ngoài cần URL tuyệt đối. Concept mới chỉ admin xem được cho đến khi cấp quyền.</p><button>Thêm vào thư viện</button></form>
+  <hr><h3>Chia sẻ bằng link</h3><p>Chọn concept và bật chia sẻ. Người nhận chỉ xem được concept trong link, không xem được toàn bộ thư viện.</p>
+  <label>Concept cần chia sẻ<select id="share-concept"></select></label><p id="share-state" role="status"></p><button id="share-toggle" type="button">Bật chia sẻ bằng link</button>
+  <div id="share-link-wrap" hidden><label>Link chia sẻ<input id="share-link" readonly aria-label="Link chia sẻ"></label><button id="share-copy" type="button" class="secondary">Sao chép link</button><p class="hint">Tắt rồi bật lại sẽ tạo link mới; link cũ không hoạt động. Nội dung đã tải về không thể thu hồi.</p></div>
+  <details><summary>Phân quyền tài khoản nâng cao</summary>
   <hr><h3>Quyền xem theo concept</h3><form id="grant-form" class="form-grid"><label>Concept<select id="grant-concept" required></select></label><label>Tài khoản<select id="grant-user" required></select></label><button>Cấp quyền xem</button></form><div id="grants"></div>
-  <hr><h3>Tài khoản và vai trò</h3><p>Người xem cần tạo tài khoản trước. Admin xem được mọi concept và quản lý phân quyền.</p><div id="users"></div>
+  </details><hr><h3>Tài khoản và vai trò</h3><p>Người xem cần tạo tài khoản trước. Admin xem được mọi concept và quản lý phân quyền.</p><div id="users"></div>
 </section>
 <section id="viewer" hidden><div class="toolbar"><button id="back" class="secondary">Về thư viện</button><h2 id="viewer-title"></h2><button id="fullscreen" class="secondary">Toàn màn hình</button></div><iframe id="concept-frame" title="Nội dung concept" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" allow="fullscreen"></iframe><p class="hint">Bản concept được hiển thị trong vùng cách ly.</p></section>
 </main><footer>Independent creative concepts by F.Learning Studio. Not official client websites.</footer><script type="module" src="/src/app.js"></script></body></html>
