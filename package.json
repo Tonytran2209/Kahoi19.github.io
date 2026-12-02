@@ -1,0 +1,30 @@
+{
+  "name": "flearning-concept-library",
+  "version": "1.0.0",
+  "description": "Private concept library with HTML upload and per-concept access control",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tonytran2209/Kahoi19.github.io.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Tonytran2209/Kahoi19.github.io/issues"
+  },
+  "homepage": "https://github.com/Tonytran2209/Kahoi19.github.io#readme",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "vite": "^8.4.1"
+  }
+}
