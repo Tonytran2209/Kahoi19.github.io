@@ -50,7 +50,7 @@ Kết quả cần có đúng một dòng, email của bạn và `role = admin`. 
 
 Mở https://preview.flearningstudio.com, đăng nhập bằng email/password vừa tạo. Nếu đang đăng nhập từ trước, đăng xuất rồi đăng nhập lại.
 
-Bạn sẽ thấy nút **Quản trị**, concept ROMACO và các chức năng tải HTML, cấp/thu hồi quyền xem, quản lý vai trò. Người nhận cần có tài khoản trước khi bạn cấp quyền. Tài khoản viewer chỉ nhìn thấy concept được cấp quyền.
+Bạn sẽ thấy nút **Quản trị**, concept ROMACO và các chức năng tải HTML, bật/tắt và sao chép link chia sẻ, quản lý vai trò admin. Người nhận chỉ cần link, không cần tài khoản. Library chỉ dành cho admin.
 
 ## 5. Email xác nhận và quên mật khẩu
 
@@ -60,7 +60,7 @@ Tài liệu Supabase: https://supabase.com/docs/guides/auth/auth-smtp
 
 ## Kết quả kiểm tra
 
-- Database hosted: kiểm tra viewer được cấp quyền, viewer không có quyền, anonymous và chặn tự nâng quyền/thêm concept trái phép đều đạt. Tài khoản kiểm thử được rollback, không để lại người dùng test.
+- Database hosted: kiểm tra library chỉ dành cho admin, link chia sẻ công khai và anonymous và chặn tự nâng quyền/thêm concept trái phép đều đạt. Tài khoản kiểm thử được rollback, không để lại người dùng test.
 - Supabase issues: security/performance/health kiểm tra đầy đủ, không còn issue mức warning trở lên.
 - Vercel production deployment đã READY với hai biến `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`.
 - Chưa kiểm thử đăng nhập bằng tài khoản người dùng thật: bạn sẽ tự tạo mật khẩu theo các bước trên.

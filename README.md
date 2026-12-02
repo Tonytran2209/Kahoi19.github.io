@@ -1,12 +1,12 @@
 # Concept Library — F.Learning Studio
 
-Thư viện concept riêng tư: tải file HTML qua giao diện và phân quyền xem theo từng tài khoản. Frontend Vite + Supabase Auth/Postgres. Vercel chỉ phục vụ giao diện; nội dung HTML và metadata được bảo vệ bằng Row Level Security (RLS) trong database.
+Thư viện concept riêng tư: tải file HTML qua giao diện và chia sẻ từng concept qua link. Frontend Vite + Supabase Auth/Postgres. Vercel chỉ phục vụ giao diện; nội dung HTML và metadata được bảo vệ bằng Row Level Security (RLS) trong database.
 
 ## Quyền sử dụng
 
-- **Chưa đăng nhập:** chỉ thấy màn hình đăng nhập/đăng ký, không đọc được danh sách hoặc HTML qua API.
-- **Viewer:** chỉ thấy và mở concept được admin cấp quyền. Biết UUID hoặc URL không đủ để mở concept khác.
-- **Admin:** thêm concept, xem tất cả, cấp/thu hồi quyền theo concept, nâng/hạ vai trò tài khoản khác. Không thể tự hạ quyền để tránh mất admin cuối cùng qua UI.
+- **Người có link:** xem đúng concept đang bật chia sẻ mà không cần tài khoản; không đọc được library.
+- **Viewer:** không có quyền xem library hoặc mở concept qua ID; xem qua link chia sẻ giống người chưa đăng nhập.
+- **Admin:** thêm concept, xem tất cả, bật/tắt link chia sẻ, nâng/hạ vai trò tài khoản khác. Không thể tự hạ quyền để tránh mất admin cuối cùng qua UI.
 - Đăng ký mới luôn tạo vai trò `viewer`. Metadata người dùng không quyết định vai trò.
 
 ## Cấu hình lần đầu
@@ -33,7 +33,7 @@ Admin → Quản trị → **Chia sẻ bằng link** → chọn concept → **B�
 
 Người nhận mở `/?share=<token>` để xem đúng concept, không phải đăng nhập. Link dùng token ngẫu nhiên, khác ID concept. Library và danh sách link vẫn riêng tư, chỉ admin bật/tắt được chia sẻ. **Tắt chia sẻ bằng link** sẽ chặn các lần tải tiếp theo. Tắt rồi bật lại tạo token mới, link cũ mất hiệu lực. Nội dung đã tải về không thể thu hồi. Không đưa link vào danh mục công khai nếu muốn chỉ người nhận biết link.
 
-Concept mới mặc định không có link chia sẻ. Quyền tài khoản cũ vẫn được giữ trong mục **Phân quyền tài khoản nâng cao**, không cần sử dụng khi chỉ muốn gửi demo bằng link.
+Concept mới mặc định không có link chia sẻ. Không còn chức năng cấp quyền theo tài khoản, bảng grants hoặc giao diện phân quyền nâng cao.
 
 Với database đang dùng bản cũ, chỉ chạy `supabase/link-sharing.sql` một lần; không chạy lại schema.sql. Migration cho project production đã được áp dụng khi triển khai tính năng.
 
@@ -43,24 +43,18 @@ Với database đang dùng bản cũ, chỉ chạy `supabase/link-sharing.sql` m
 
 Admin → Quản trị → Thêm concept từ HTML → nhập tên/mô tả/ngành/trạng thái → chọn `.html` hoặc `.htm` (tối đa 2 MiB) → Thêm vào thư viện.
 
-Metadata và nội dung được lưu nguyên tử: lỗi lưu HTML không tạo concept rỗng. Concept mới chỉ admin nhìn thấy cho đến khi cấp quyền.
+Metadata và nội dung được lưu nguyên tử: lỗi lưu HTML không tạo concept rỗng. Concept mới chỉ admin nhìn thấy cho đến khi bật chia sẻ bằng link.
 
 File phải là HTML độc lập, có CSS/JS nhúng hoặc URL HTTPS tuyệt đối cho tài nguyên bên ngoài. Việc tải một HTML không tự tải các file ảnh/CSS/JS nằm cạnh nó. Các đường dẫn tương đối bị chuyển sang origin không tồn tại để tránh vô tình trỏ vào origin ứng dụng.
 
-### Cấp quyền xem
-
-Người nhận tạo tài khoản và xác nhận email trước. Admin chọn concept, chọn email → Cấp quyền xem. Dùng liên kết **Xem concept** (`/?concept=<uuid>`) để chia sẻ. Người chưa đăng nhập phải đăng nhập; tài khoản không có quyền sẽ thấy thông báo từ chối. Có thể cấp cùng concept cho nhiều người hoặc một người nhiều concept.
-
-Thu hồi bằng nút **Thu hồi**. Các lần đọc tiếp theo bị từ chối ngay ở database. Nội dung đã tải về/đang mở không thể thu hồi từ bộ nhớ người nhận; quyền xem không phải chống sao chép. Tab được kiểm tra lại khi người dùng quay lại.
-
 ### Vai trò admin
 
-Trong Quản trị → Tài khoản và vai trò, cấp quyền admin hoặc chuyển admin khác về viewer. Admin có quyền với toàn bộ thư viện. Vai trò và grants lưu ở database, không dùng localStorage làm nguồn phân quyền.
+Trong Quản trị → Tài khoản và vai trò, cấp quyền admin hoặc chuyển admin khác về viewer. Admin có quyền với toàn bộ thư viện. Vai trò admin lưu ở database, không dùng localStorage làm nguồn phân quyền.
 
 ## Bảo vệ HTML
 
 - Không có bucket công khai hay URL HTML tĩnh. Truy cập riêng tư dùng session và RLS; truy cập chia sẻ dùng RPC chỉ trả đúng concept của token đang hoạt động, không mở quyền SELECT anonymous trên thư viện.
-- Viewer không thể tự cấp grants, sửa vai trò, thêm concept hoặc đọc profile người khác.
+- Viewer không thể tự sửa vai trò, thêm concept, liệt kê library hoặc đọc profile người khác.
 - HTML hiển thị trong `iframe sandbox="allow-scripts allow-forms"`, không có `allow-same-origin`, popup hoặc top navigation. JavaScript concept vẫn chạy nhưng không đọc được DOM/localStorage/session của app. Điều này có thể hạn chế concept phụ thuộc cookie, popup, một số API hoặc CORS.
 - Tắt JavaScript/ẩn giao diện không thể bỏ qua RLS.
 - Chỉ `dist/` được deploy. Đường dẫn cũ `/clients/romaco/` mở màn hình ứng dụng; HTML gốc không còn được phục vụ từ đường dẫn cũ.
@@ -72,7 +66,7 @@ Trong Quản trị → Tài khoản và vai trò, cấp quyền admin hoặc chu
 2. `vercel.json` dùng Vite, `npm run build`, Output Directory `dist`. Xóa override cũ `outputDirectory: .` và install/build command trống trong Project Settings nếu có.
 3. Thêm `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` trong Environment Variables, rồi build/deploy lại.
 4. Cập nhật Authentication redirect URLs cho domain thực.
-5. Kiểm tra với admin, viewer được cấp quyền, viewer chưa được cấp quyền và tab ẩn danh. Không phục vụ thư mục gốc bằng static server để dùng production.
+5. Kiểm tra với admin, viewer và tab ẩn danh qua link chia sẻ. Không phục vụ thư mục gốc bằng static server để dùng production.
 
 Không dùng GitHub Pages để tự động xuất toàn bộ repo. Nếu tự triển khai static hosting khác, chỉ phát hành nội dung của `dist/` sau `npm run build`.
 
@@ -85,7 +79,7 @@ npm test
 npm run preview
 ```
 
-Bộ test chạy PostgreSQL thực qua PGlite với schema giả lập tối thiểu `auth.users/auth.uid()`, áp dụng SQL của project và kiểm tra truy cập ẩn danh, grants giữa hai viewer, chặn tự nâng quyền, cấp/hạ admin, thu hồi quyền và rollback giao dịch. Đây không thay thế kiểm thử email/session trên project Supabase thực.
+Bộ test chạy PostgreSQL thực qua PGlite với schema giả lập tối thiểu `auth.users/auth.uid()`, áp dụng SQL của project và kiểm tra truy cập ẩn danh, chặn viewer đọc library, chặn tự nâng quyền, cấp/hạ admin, thu hồi link và rollback giao dịch. Đây không thay thế kiểm thử email/session trên project Supabase thực.
 
 ## Cấu trúc
 
@@ -95,3 +89,7 @@ Bộ test chạy PostgreSQL thực qua PGlite với schema giả lập tối thi
 - `supabase/schema.sql`: bảng, policies và RPC.
 - `private/romaco.html`: mẫu ROMACO để admin nhập lại bằng UI, không xuất bản trong build.
 - `tests/access.test.js`: kiểm thử phân quyền và đầu ra.
+
+## Nâng cấp từ phiên bản phân quyền theo tài khoản
+
+Sau khi cập nhật frontend, chạy `supabase/remove-account-grants.sql` một lần. Script chuyển quyền SELECT nội bộ về admin và xóa bảng grants cũ; concept, HTML, tài khoản và link chia sẻ được giữ nguyên. Fresh install chỉ cần schema.sql và link-sharing.sql, không cần script nâng cấp này.

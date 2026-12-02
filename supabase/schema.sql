@@ -34,22 +34,12 @@ create table public.concept_documents (
   concept_id uuid primary key references public.concepts(id) on delete cascade,
   html text not null check(octet_length(html) between 1 and 2097152)
 );
-create table public.concept_grants (
-  concept_id uuid not null references public.concepts(id) on delete cascade,
-  user_id uuid not null references public.profiles(id) on delete cascade,
-  primary key(concept_id,user_id)
-);
-create index on public.concept_grants(user_id);
 alter table public.profiles enable row level security;
 alter table public.concepts enable row level security;
 alter table public.concept_documents enable row level security;
-alter table public.concept_grants enable row level security;
 create policy profiles_read on public.profiles for select to authenticated using(id=(select auth.uid()) or (select private.is_admin()));
-create policy concepts_read on public.concepts for select to authenticated using((select private.is_admin()) or exists(select 1 from public.concept_grants g where g.concept_id=id and g.user_id=(select auth.uid())));
-create policy documents_read on public.concept_documents for select to authenticated using((select private.is_admin()) or exists(select 1 from public.concept_grants g where g.concept_id=concept_documents.concept_id and g.user_id=(select auth.uid())));
-create policy grants_read on public.concept_grants for select to authenticated using(user_id=(select auth.uid()) or (select private.is_admin()));
-create policy grants_insert on public.concept_grants for insert to authenticated with check((select private.is_admin()));
-create policy grants_delete on public.concept_grants for delete to authenticated using((select private.is_admin()));
+create policy concepts_read on public.concepts for select to authenticated using((select private.is_admin()));
+create policy documents_read on public.concept_documents for select to authenticated using((select private.is_admin()));
 -- Writes to concepts/documents go through the atomic RPC only.
 create function private.add_concept(p_title text,p_description text,p_sector text,p_status text,p_html text)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -67,9 +57,8 @@ begin
   update public.profiles set role=p_role where id=p_user_id;
   if not found then raise exception 'User not found'; end if;
 end $$;
-revoke all on public.profiles,public.concepts,public.concept_documents,public.concept_grants from anon,authenticated;
-grant select on public.profiles,public.concepts,public.concept_documents,public.concept_grants to authenticated;
-grant insert,delete on public.concept_grants to authenticated;
+revoke all on public.profiles,public.concepts,public.concept_documents from anon,authenticated;
+grant select on public.profiles,public.concepts,public.concept_documents to authenticated;
 -- Explicit revocation also removes Supabase's default authenticated function grants.
 revoke all on all functions in schema private from public,anon,authenticated;
 grant execute on function private.is_admin(),private.add_concept(text,text,text,text,text),private.set_user_role(uuid,text) to authenticated;

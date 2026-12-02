@@ -19,21 +19,20 @@ before(async()=>{
   await db.exec(readFileSync(new URL('../supabase/link-sharing.sql',import.meta.url),'utf8'));
   await db.exec(`insert into auth.users values('${admin}','admin@example.com'),('${a}','a@example.com'),('${b}','b@example.com');update public.profiles set role='admin' where id='${admin}';`);
   const r=await as('authenticated',admin,`select public.add_concept('ROMACO','Private','pharma','Concept','<h1>secret</h1>') id`);cid=r[0].rows[0].id;
-  await as('authenticated',admin,`insert into public.concept_grants values('${cid}','${a}')`);
 });
 after(async()=>{await db?.close();});
 test('anonymous cannot read metadata or HTML',async()=>{
-  for(const table of ['concepts','concept_documents','profiles','concept_grants'])await assert.rejects(as('anon',null,`select * from public.${table}`),/permission denied/);
+  for(const table of ['concepts','concept_documents','profiles','concept_shares'])await assert.rejects(as('anon',null,`select * from public.${table}`),/permission denied/);
 });
-test('viewer sees only explicitly granted concept and HTML',async()=>{
+test('only admin can read the library and private HTML',async()=>{
   for(const table of ['concepts','concept_documents']){
-    assert.equal((await as('authenticated',a,`select * from public.${table}`))[0].rows.length,1);
+    assert.equal((await as('authenticated',a,`select * from public.${table}`))[0].rows.length,0);
+    assert.equal((await as('authenticated',admin,`select * from public.${table}`))[0].rows.length,1);
     assert.equal((await as('authenticated',b,`select * from public.${table}`))[0].rows.length,0);
   }
 });
-test('viewer cannot create concepts, grant access, or promote self',async()=>{
+test('viewer cannot create concepts or promote self',async()=>{
   await assert.rejects(as('authenticated',b,`select public.add_concept('x','','pharma','Concept','secret')`),/Admin required/);
-  await assert.rejects(as('authenticated',b,`insert into public.concept_grants values('${cid}','${b}')`),/row-level security/);
   await assert.rejects(as('authenticated',b,`update public.profiles set role='admin' where id='${b}'`),/permission denied/);
   await assert.rejects(as('authenticated',b,`select public.set_user_role('${b}','admin')`),/Admin required/);
 });
@@ -43,9 +42,11 @@ test('admin can delegate role and cannot demote self',async()=>{
   await as('authenticated',admin,`select public.set_user_role('${b}','viewer')`);
   await assert.rejects(as('authenticated',admin,`select public.set_user_role('${admin}','viewer')`),/own role/);
 });
-test('revoke removes both metadata and HTML access',async()=>{
-  await as('authenticated',admin,`delete from public.concept_grants where concept_id='${cid}' and user_id='${a}'`);
-  for(const table of ['concepts','concept_documents'])assert.equal((await as('authenticated',a,`select * from public.${table}`))[0].rows.length,0);
+test('legacy account-grant feature is absent from schema and UI',async()=>{
+  assert.equal((await db.query("select to_regclass('public.concept_grants') relation")).rows[0].relation,null);
+  for (const path of ['index.html','src/app.js']) {
+    assert.doesNotMatch(readFileSync(path,'utf8'),/concept_grants|grant-form|grant-concept|grant-user|renderGrants|Phân quyền tài khoản nâng cao/);
+  }
 });
 test('failed HTML insertion rolls back metadata atomically',async()=>{
   const count=(await db.query('select count(*) n from public.concepts')).rows[0].n;
