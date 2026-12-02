@@ -45,7 +45,7 @@ Admin → Quản trị → Thêm concept từ HTML → nhập tên/mô tả/ngà
 
 Metadata và nội dung được lưu nguyên tử: lỗi lưu HTML không tạo concept rỗng. Concept mới chỉ admin nhìn thấy cho đến khi bật chia sẻ bằng link.
 
-File phải là HTML độc lập, có CSS/JS nhúng hoặc URL HTTPS tuyệt đối cho tài nguyên bên ngoài. Việc tải một HTML không tự tải các file ảnh/CSS/JS nằm cạnh nó. Các đường dẫn tương đối bị chuyển sang origin không tồn tại để tránh vô tình trỏ vào origin ứng dụng.
+File phải là HTML độc lập, có CSS/JS nhúng hoặc URL HTTPS tuyệt đối cho tài nguyên bên ngoài. Việc tải một HTML không tự tải các file ảnh/CSS/JS nằm cạnh nó. Base URL `about:srcdoc` giữ các link nội trang như `#discuss` trong demo, kể cả link được tạo bằng JavaScript. Các file ảnh/CSS/JS vẫn cần URL tuyệt đối để không phụ thuộc origin ứng dụng.
 
 ### Vai trò admin
 

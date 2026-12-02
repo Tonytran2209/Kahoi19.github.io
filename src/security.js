@@ -5,9 +5,10 @@ export function validateHtmlFile(file) {
 }
 export function prepareConcept(html, parser = new DOMParser()) {
   const doc = parser.parseFromString(html, 'text/html');
-  // srcdoc has an opaque origin; deny relative URLs falling back to the app origin.
+  // Keep fragment links inside this srcdoc document, including links created by its scripts.
+  // Other relative paths cannot resolve against about:srcdoc or fall back to the app origin.
   doc.querySelectorAll('base').forEach(el => el.remove());
-  const base = doc.createElement('base'); base.href = 'https://concept-assets.invalid/';
+  const base = doc.createElement('base'); base.href = 'about:srcdoc';
   doc.head.prepend(base);
   return '<!doctype html>\n' + doc.documentElement.outerHTML;
 }
