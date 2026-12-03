@@ -1,7 +1,7 @@
 export const MAX_HTML_BYTES = 2 * 1024 * 1024;
 export function validateHtmlFile(file) {
-  if (!file || !/\.html?$/i.test(file.name)) throw new Error('Vui lòng chọn file .html hoặc .htm.');
-  if (!file.size || file.size > MAX_HTML_BYTES) throw new Error('File cần có nội dung và không lớn hơn 2 MB.');
+  if (!file || !/\.html?$/i.test(file.name)) throw new Error('Please choose an .html or .htm file.');
+  if (!file.size || file.size > MAX_HTML_BYTES) throw new Error('The file must not be empty or larger than 2 MB.');
 }
 export function prepareConcept(html, parser = new DOMParser()) {
   const doc = parser.parseFromString(html, 'text/html');

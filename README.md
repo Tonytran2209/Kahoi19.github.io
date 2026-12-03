@@ -93,3 +93,9 @@ Bộ test chạy PostgreSQL thực qua PGlite với schema giả lập tối thi
 ## Nâng cấp từ phiên bản phân quyền theo tài khoản
 
 Sau khi cập nhật frontend, chạy `supabase/remove-account-grants.sql` một lần. Script chuyển quyền SELECT nội bộ về admin và xóa bảng grants cũ; concept, HTML, tài khoản và link chia sẻ được giữ nguyên. Fresh install chỉ cần schema.sql và link-sharing.sql, không cần script nâng cấp này.
+
+## Giao diện và preview
+
+Giao diện ứng dụng sử dụng tiếng Anh. Link `/?share=<token>` hiển thị concept toàn màn hình trình duyệt, không có thanh điều hướng hoặc khung của Library; nội dung vẫn được cách ly để bảo vệ tài khoản quản trị.
+
+Card trong Library tự hiển thị preview thu nhỏ từ HTML đã lưu. Preview được tải khi card gần xuất hiện trên màn hình, không cần bật chia sẻ hoặc tải lại concept. JavaScript và form bị tắt trong thumbnail; tài nguyên ngoài vẫn cần URL tuyệt đối. Preview dùng quyền đọc của admin và được xóa khỏi bộ nhớ ứng dụng khi đăng xuất.

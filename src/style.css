@@ -172,3 +172,47 @@ footer { padding: 24px; border-top: 1px solid var(--line); color: var(--muted); 
   .card { padding: 20px; }
   .auth-actions button { flex: 1; }
 }
+
+/* Private, static thumbnails are fetched lazily under the admin's existing access. */
+.concept-art {
+  position: relative;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  background: #f4f1ec;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.concept-art iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 1000px;
+  border: 0;
+  transform: scale(var(--preview-scale, .25));
+  transform-origin: top left;
+  pointer-events: none;
+  background: white;
+}
+/* Shared concepts look like standalone websites while retaining iframe isolation. */
+html.shared-page, html.shared-page body { background: white; width: 100%; height: 100%; overflow: hidden; }
+html.shared-page .nav,
+html.shared-page footer,
+html.shared-page .viewer-toolbar,
+html.shared-page #viewer > .hint { display: none; }
+html.shared-page main { max-width: none; margin: 0; padding: 0; min-height: 0; }
+html.shared-page #viewer { position: fixed; inset: 0; }
+html.shared-page #concept-frame { width: 100%; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+html.shared-page #notice:not(:empty) {
+  position: fixed;
+  z-index: 20;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 40px));
+  margin: 0;
+  text-align: center;
+}
