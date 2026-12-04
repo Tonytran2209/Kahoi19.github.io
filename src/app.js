@@ -4,17 +4,17 @@ import { validateHtmlFile, prepareConcept } from './security.js';
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 const sectors = {pharma:'Pharma & Industrial',health:'Healthcare',edu:'Education & Publishing',corp:'Corporate L&D',ngo:'NGO'};
-let client, session, profile, concepts = [], users = [], shares = [], active = 'all', generation = 0, recovery = false;
+let client, session, profile, concepts = [], shares = [], active = 'all', generation = 0, recovery = false;
 const previewCache = new Map();
 let previewObserver, previewResizeObserver;
 function notice(text = '') { $('#notice').textContent = text; }
 function check(result) { if (result.error) throw result.error; return result.data; }
 function clearView() { $('#concept-frame').removeAttribute('srcdoc'); $('#viewer-title').textContent = ''; }
 function hidePrivate() {
-  generation++; clearView(); previewCache.clear(); previewObserver?.disconnect(); previewResizeObserver?.disconnect(); concepts = []; users = []; shares = []; profile = null; $('#share-link').value = '';
+  generation++; clearView(); previewCache.clear(); previewObserver?.disconnect(); previewResizeObserver?.disconnect(); concepts = []; shares = []; profile = null;
   ['library','admin','viewer','account','recovery'].forEach(id => $('#'+id).hidden = true);
-  ['grid','chips','users','share-concept'].forEach(id => $('#'+id).replaceChildren());
-  $('#upload-form').reset(); $('#identity').textContent = ''; $('#share-state').textContent = ''; $('#share-link-wrap').hidden = true; $('#auth').hidden = false;
+  ['grid','chips'].forEach(id => $('#'+id).replaceChildren());
+  $('#upload-form').reset(); $('#identity').textContent = ''; $('#auth').hidden = false;
 }
 async function run(button, fn) {
   button.disabled = true; notice();
@@ -34,7 +34,9 @@ function renderLibrary() {
     const meta = el('div', undefined, 'meta'); meta.append(el('span',sectors[c.sector]),el('span',c.status));
     const link = el('a','View concept','button'); link.href = `/?concept=${encodeURIComponent(c.id)}`;
     link.addEventListener('click', e => { e.preventDefault(); history.pushState({},'',link.href); void route(); });
-    card.append(art,meta,el('h3',c.title),el('p',c.description),link); $('#grid').append(card);
+    card.append(art,meta,el('h3',c.title),el('p',c.description),link);
+    if (profile?.role === 'admin') card.append(sharingControls(c));
+    $('#grid').append(card);
   }
   observePreviews();
 }
@@ -83,9 +85,57 @@ function renderChips() {
 }
 async function loadLibrary() {
   const version = generation;
-  const data = check(await client.from('concepts').select('*').order('created_at',{ascending:false}));
+  const results = await Promise.all([
+    client.from('concepts').select('*').order('created_at',{ascending:false}),
+    client.from('concept_shares').select('*')
+  ]);
   if (version !== generation) return;
-  concepts = data; renderChips(); renderLibrary();
+  concepts = check(results[0]); shares = check(results[1]);
+  renderChips(); renderLibrary();
+}
+function sharingControls(concept) {
+  const details = el('details',undefined,'concept-sharing');
+  const summary = el('summary');
+  const badge = el('span',undefined,'sharing-badge');
+  summary.append(el('span','Link sharing'),badge);
+  const body = el('div',undefined,'sharing-body');
+  const state = el('p',undefined,'hint'); state.setAttribute('role','status');
+  const toggle = el('button'); toggle.type = 'button';
+  const linkWrap = el('div',undefined,'card-share-link');
+  const label = el('label','Share link');
+  const input = el('input'); input.readOnly = true;
+  input.setAttribute('aria-label',`Share link for ${concept.title}`);
+  label.append(input);
+  const copy = el('button','Copy link','secondary'); copy.type = 'button';
+  copy.setAttribute('aria-label',`Copy share link for ${concept.title}`);
+  const hint = el('p','Anyone with the link can view without an account. Turning sharing off and on creates a new link.','hint');
+  linkWrap.append(label,copy,hint);
+  function paint() {
+    const share = shares.find(s => s.concept_id === concept.id);
+    badge.textContent = share ? 'Shared' : 'Private';
+    badge.classList.toggle('is-shared',Boolean(share));
+    state.textContent = share ? 'Anyone with the link can view this concept.' : 'Only admins can view this concept.';
+    toggle.textContent = share ? 'Disable link sharing' : 'Enable link sharing';
+    toggle.setAttribute('aria-label',`${toggle.textContent} for ${concept.title}`);
+    input.value = share ? `${location.origin}/?share=${share.token}` : '';
+    linkWrap.hidden = !share;
+  }
+  toggle.onclick = () => run(toggle,async()=>{
+    const version = generation;
+    const enabled = !shares.some(s=>s.concept_id===concept.id);
+    const token = check(await client.rpc('set_concept_sharing',{p_concept_id:concept.id,p_enabled:enabled}));
+    if (version !== generation || !details.isConnected) return;
+    shares = shares.filter(s=>s.concept_id!==concept.id);
+    if (enabled) shares.push({concept_id:concept.id,token});
+    paint();
+    state.textContent = enabled ? 'Sharing enabled. Copy the link below.' : 'Sharing disabled. The old link no longer works when reloaded.';
+  });
+  copy.onclick = () => run(copy,async()=>{
+    await navigator.clipboard.writeText(input.value);
+    state.textContent = 'Share link copied.';
+  });
+  paint(); body.append(state,toggle,linkWrap); details.append(summary,body);
+  return details;
 }
 function shareToken() { return new URL(location.href).searchParams.get('share'); }
 async function showSharedConcept(token) {
@@ -141,41 +191,9 @@ async function enter(next) {
     profile = p; $('#auth').hidden = true; $('#account').hidden = false; $('#identity').textContent = `${next.user.email} · ${p.role}`;
     if (recovery) { $('#recovery').hidden = false; return; }
     $('#library').hidden = false; $('#admin-toggle').hidden = p.role !== 'admin';
-    $('#library-caption').textContent = p.role === 'admin' ? 'Your concept library. Manage content and shared links in the dashboard.' : 'The library is for admins. Open a shared link to view a concept.';
+    $('#library-caption').textContent = p.role === 'admin' ? 'Browse your concepts and manage shared links on each card.' : 'The library is for admins. Open a shared link to view a concept.';
     await loadLibrary(); if (version === generation) await route();
   } catch (e) { if (version === generation) notice(e.message); }
-}
-async function loadAdmin() {
-  if (profile?.role !== 'admin') return;
-  const version = generation;
-  const results = await Promise.all([client.from('profiles').select('*').order('email'),client.from('concept_shares').select('*')]);
-  if (version !== generation) return;
-  users = check(results[0]); shares = check(results[1]);
-  const shareSelected = $('#share-concept').value;
-  $('#share-concept').replaceChildren(...concepts.map(c=>{const o=el('option',c.title);o.value=c.id;return o;}));
-  if (concepts.some(c=>c.id===shareSelected)) $('#share-concept').value=shareSelected;
-  renderSharing();
-  $('#users').replaceChildren();
-  for (const u of users) {
-    const row = el('div',undefined,'row'); row.append(el('span',`${u.email} · ${u.role}`));
-    if (u.id !== profile.id) {
-      const b=el('button',u.role==='admin'?'Make viewer':'Make admin','secondary');
-      b.onclick=()=>run(b,async()=>{
-        if (!confirm(`Change the role for ${u.email}? Admins can view and manage the entire library.`)) return;
-        check(await client.rpc('set_user_role',{p_user_id:u.id,p_role:u.role==='admin'?'viewer':'admin'})); await loadAdmin(); notice('Role updated.');
-      }); row.append(b);
-    } else row.append(el('span','Your account'));
-    $('#users').append(row);
-  }
-}
-function renderSharing() {
-  const id = $('#share-concept').value;
-  const share = shares.find(s => s.concept_id === id);
-  $('#share-state').textContent = share ? 'Sharing is on. Anyone with the link can view without signing in.' : 'Sharing is off. Only admins can view this concept.';
-  $('#share-toggle').textContent = share ? 'Disable link sharing' : 'Enable link sharing';
-  $('#share-toggle').disabled = !id;
-  $('#share-link').value = share ? `${location.origin}/?share=${share.token}` : '';
-  $('#share-link-wrap').hidden = !share;
 }
 const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 if (!url || !key) {
@@ -203,22 +221,13 @@ if (!url || !key) {
   $('#search').oninput=renderLibrary;
   $('#back').onclick=()=>{history.pushState({},'','/');notice();void enter(session);};
   $('#fullscreen').onclick=e=>run(e.target,async()=>{await $('#concept-frame').requestFullscreen();});
-  $('#admin-toggle').onclick=e=>run(e.target,async()=>{await loadAdmin();history.replaceState({},'','/');clearView();$('#viewer').hidden=true;$('#admin').hidden=false;$('#library').hidden=true;$('#admin-toggle').setAttribute('aria-pressed','true');});
+  $('#admin-toggle').onclick=e=>run(e.target,async()=>{history.replaceState({},'','/');clearView();$('#viewer').hidden=true;$('#admin').hidden=false;$('#library').hidden=true;$('#admin-toggle').setAttribute('aria-pressed','true');});
   $('#admin-close').onclick=()=>{$('#admin').hidden=true;$('#library').hidden=false;$('#admin-toggle').setAttribute('aria-pressed','false');};
-  $('#share-concept').onchange=renderSharing;
-  $('#share-toggle').onclick=e=>run(e.target,async()=>{
-    const id=$('#share-concept').value, enabled=!shares.some(s=>s.concept_id===id);
-    check(await client.rpc('set_concept_sharing',{p_concept_id:id,p_enabled:enabled}));
-    await loadAdmin(); notice(enabled?'Sharing enabled. Copy the link below to share this concept.':'Sharing disabled. The old link will no longer work when reloaded.');
-  });
-  $('#share-copy').onclick=e=>run(e.target,async()=>{
-    await navigator.clipboard.writeText($('#share-link').value);notice('Share link copied.');
-  });
   $('#upload-form').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
     const form=e.target,values=new FormData(form),file=values.get('file');validateHtmlFile(file);
     const html=await file.text();if(!html.trim())throw new Error('The HTML file is empty.');
     check(await client.rpc('add_concept',{p_title:values.get('title'),p_description:values.get('description'),p_sector:values.get('sector'),p_status:values.get('status'),p_html:html}));
-    form.reset();await loadLibrary();await loadAdmin();notice('Concept added. Enable link sharing below to send it to your audience.');
+    form.reset();await loadLibrary();notice('Concept imported. Return to the library to manage its share link.');
   });};
   window.addEventListener('popstate',()=>{notice();void route();});
   recovery=new URL(location.href).searchParams.has('recovery');

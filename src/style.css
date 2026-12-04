@@ -216,3 +216,20 @@ html.shared-page #notice:not(:empty) {
   margin: 0;
   text-align: center;
 }
+
+/* Per-concept sharing lives with its library card. */
+.concept-sharing { border-top: 1px solid var(--line); padding-top: 16px; }
+.concept-sharing summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: .9375rem; font-weight: 600; list-style: none; }
+.concept-sharing summary::-webkit-details-marker { display: none; }
+.concept-sharing summary::after { content: '+'; font-size: 1.25rem; line-height: 1; }
+.concept-sharing[open] summary::after { content: '−'; }
+.concept-sharing summary:focus-visible { outline: 3px solid #de7f2b; outline-offset: 4px; border-radius: 4px; }
+.sharing-badge { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: #f2efea; font-size: .75rem; font-weight: 500; color: #595959; }
+.sharing-badge.is-shared { background: #e2f3e6; color: #285e38; }
+.sharing-body { display: grid; gap: 16px; padding-top: 16px; }
+.sharing-body button { width: 100%; }
+.card-share-link { display: grid; gap: 12px; }
+.card-share-link input { font-size: .8125rem; }
+.concept-sharing .hint { margin: 0; font-size: .8125rem; }
+#admin .admin-layout { max-width: 760px; margin-inline: auto; grid-template-columns: minmax(0,1fr); }
+#admin .dashboard-heading { max-width: 760px; margin-inline: auto; }

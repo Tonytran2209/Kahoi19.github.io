@@ -50,7 +50,7 @@ Kết quả cần có đúng một dòng, email của bạn và `role = admin`. 
 
 Mở https://preview.flearningstudio.com, đăng nhập bằng email/password vừa tạo. Nếu đang đăng nhập từ trước, đăng xuất rồi đăng nhập lại.
 
-Bạn sẽ thấy nút **Quản trị**, concept ROMACO và các chức năng tải HTML, bật/tắt và sao chép link chia sẻ, quản lý vai trò admin. Người nhận chỉ cần link, không cần tài khoản. Library chỉ dành cho admin.
+Bạn sẽ thấy nút **Quản trị**, concept ROMACO và các chức năng tải HTML, bật/tắt và sao chép link chia sẻ trực tiếp trên từng card trong Library. Trang Admin chỉ dùng để import HTML. Người nhận chỉ cần link, không cần tài khoản. Library chỉ dành cho admin.
 
 ## 5. Email xác nhận và quên mật khẩu
 

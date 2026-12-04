@@ -53,7 +53,7 @@
   </section>
   <section id="admin" class="dashboard" hidden>
     <div class="dashboard-heading">
-      <div><span class="eyebrow">F.Learning Studio</span><h2>Library dashboard</h2><p>Add concepts and manage your shared links.</p></div>
+      <div><span class="eyebrow">F.Learning Studio</span><h2>Import concept</h2><p>Upload a standalone HTML file to add it to your library.</p></div>
       <button id="admin-close" class="secondary">Back to library</button>
     </div>
     <div class="admin-layout">
@@ -69,23 +69,7 @@
         <p class="hint">Use a standalone HTML file with embedded CSS and JavaScript. External assets need absolute URLs. New concepts stay private until link sharing is enabled.</p>
         <div class="panel-actions"><button>Add to library</button></div>
       </form>
-      <div class="admin-side">
-        <section class="card admin-panel sharing-panel">
-          <div class="panel-heading"><h3>Link sharing</h3><p>Anyone with the link can view this concept without an account.</p></div>
-          <label>Concept to share<select id="share-concept"></select></label>
-          <p id="share-state" class="share-status" role="status"></p>
-          <button id="share-toggle" type="button">Enable link sharing</button>
-          <div id="share-link-wrap" hidden>
-            <label>Share link<input id="share-link" readonly aria-label="Share link"></label>
-            <button id="share-copy" type="button" class="secondary">Copy link</button>
-            <p class="hint">Turning sharing off and on creates a new link. The old link stops working. Content already downloaded cannot be recalled.</p>
-          </div>
-        </section>
-        <section class="card admin-panel accounts-panel">
-          <div class="panel-heading"><h3>Accounts and roles</h3><p>Admins manage the library and shared links. Viewers do not need an account.</p></div>
-          <div id="users"></div>
-        </section>
-      </div>
+
     </div>
   </section>
   <section id="viewer" hidden>

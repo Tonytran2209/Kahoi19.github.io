@@ -29,7 +29,7 @@ Không cần service-role key hay backend Node riêng cho ứng dụng. Các quy
 
 ## Chia sẻ bằng link (không cần tài khoản)
 
-Admin → Quản trị → **Chia sẻ bằng link** → chọn concept → **Bật chia sẻ bằng link** → **Sao chép link**.
+Library → mở **Link sharing** trên card concept → **Enable link sharing** → **Copy link**. Trang Admin chỉ còn form import concept HTML.
 
 Người nhận mở `/?share=<token>` để xem đúng concept, không phải đăng nhập. Link dùng token ngẫu nhiên, khác ID concept. Library và danh sách link vẫn riêng tư, chỉ admin bật/tắt được chia sẻ. **Tắt chia sẻ bằng link** sẽ chặn các lần tải tiếp theo. Tắt rồi bật lại tạo token mới, link cũ mất hiệu lực. Nội dung đã tải về không thể thu hồi. Không đưa link vào danh mục công khai nếu muốn chỉ người nhận biết link.
 
@@ -49,7 +49,7 @@ File phải là HTML độc lập, có CSS/JS nhúng hoặc URL HTTPS tuyệt đ
 
 ### Vai trò admin
 
-Trong Quản trị → Tài khoản và vai trò, cấp quyền admin hoặc chuyển admin khác về viewer. Admin có quyền với toàn bộ thư viện. Vai trò admin lưu ở database, không dùng localStorage làm nguồn phân quyền.
+Vai trò admin được quản lý trong Supabase, không còn giao diện quản lý tài khoản trong trang Admin. Admin có quyền với toàn bộ thư viện. Vai trò admin lưu ở database, không dùng localStorage làm nguồn phân quyền.
 
 ## Bảo vệ HTML
 
