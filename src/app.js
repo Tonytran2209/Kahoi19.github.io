@@ -7,11 +7,13 @@ const sectors = {pharma:'Pharma & Industrial',health:'Healthcare',edu:'Education
 let client, session, profile, concepts = [], shares = [], active = 'all', generation = 0, recovery = false;
 const previewCache = new Map();
 let previewObserver, previewResizeObserver;
+let sharingConcept = null, sharingBusy = false;
+const shareButtons = new Map();
 function notice(text = '') { $('#notice').textContent = text; }
 function check(result) { if (result.error) throw result.error; return result.data; }
 function clearView() { $('#concept-frame').removeAttribute('srcdoc'); $('#viewer-title').textContent = ''; }
 function hidePrivate() {
-  generation++; clearView(); previewCache.clear(); previewObserver?.disconnect(); previewResizeObserver?.disconnect(); concepts = []; shares = []; profile = null;
+  generation++; closeShareDialog(); sharingBusy = false; shareButtons.clear(); clearView(); previewCache.clear(); previewObserver?.disconnect(); previewResizeObserver?.disconnect(); concepts = []; shares = []; profile = null;
   ['library','admin','viewer','account','recovery'].forEach(id => $('#'+id).hidden = true);
   ['grid','chips'].forEach(id => $('#'+id).replaceChildren());
   $('#upload-form').reset(); $('#identity').textContent = ''; $('#auth').hidden = false;
@@ -23,6 +25,7 @@ async function run(button, fn) {
 }
 function renderLibrary() {
   previewObserver?.disconnect(); previewResizeObserver?.disconnect();
+  shareButtons.clear();
   $('#grid').replaceChildren();
   const q = $('#search').value.trim().toLowerCase();
   const list = concepts.filter(c => (active === 'all' || c.sector === active) && `${c.title} ${c.description} ${sectors[c.sector]}`.toLowerCase().includes(q));
@@ -34,8 +37,9 @@ function renderLibrary() {
     const meta = el('div', undefined, 'meta'); meta.append(el('span',sectors[c.sector]),el('span',c.status));
     const link = el('a','View concept','button'); link.href = `/?concept=${encodeURIComponent(c.id)}`;
     link.addEventListener('click', e => { e.preventDefault(); history.pushState({},'',link.href); void route(); });
-    card.append(art,meta,el('h3',c.title),el('p',c.description),link);
-    if (profile?.role === 'admin') card.append(sharingControls(c));
+    const actions = el('div',undefined,'concept-actions'); actions.append(link);
+    if (profile?.role === 'admin') actions.append(sharingButton(c));
+    card.append(art,meta,el('h3',c.title),el('p',c.description),actions);
     $('#grid').append(card);
   }
   observePreviews();
@@ -93,49 +97,59 @@ async function loadLibrary() {
   concepts = check(results[0]); shares = check(results[1]);
   renderChips(); renderLibrary();
 }
-function sharingControls(concept) {
-  const details = el('details',undefined,'concept-sharing');
-  const summary = el('summary');
-  const badge = el('span',undefined,'sharing-badge');
-  summary.append(el('span','Link sharing'),badge);
-  const body = el('div',undefined,'sharing-body');
-  const state = el('p',undefined,'hint'); state.setAttribute('role','status');
-  const toggle = el('button'); toggle.type = 'button';
-  const linkWrap = el('div',undefined,'card-share-link');
-  const label = el('label','Share link');
-  const input = el('input'); input.readOnly = true;
-  input.setAttribute('aria-label',`Share link for ${concept.title}`);
-  label.append(input);
-  const copy = el('button','Copy link','secondary'); copy.type = 'button';
-  copy.setAttribute('aria-label',`Copy share link for ${concept.title}`);
-  const hint = el('p','Anyone with the link can view without an account. Turning sharing off and on creates a new link.','hint');
-  linkWrap.append(label,copy,hint);
-  function paint() {
-    const share = shares.find(s => s.concept_id === concept.id);
-    badge.textContent = share ? 'Shared' : 'Private';
-    badge.classList.toggle('is-shared',Boolean(share));
-    state.textContent = share ? 'Anyone with the link can view this concept.' : 'Only admins can view this concept.';
-    toggle.textContent = share ? 'Disable link sharing' : 'Enable link sharing';
-    toggle.setAttribute('aria-label',`${toggle.textContent} for ${concept.title}`);
-    input.value = share ? `${location.origin}/?share=${share.token}` : '';
-    linkWrap.hidden = !share;
+function sharingButton(concept) {
+  const button = el('button',undefined,'share-icon-button'); button.type = 'button';
+  button.setAttribute('aria-label',`Share ${concept.title}`);
+  button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-controls','share-dialog');
+  button.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg>';
+  shareButtons.set(concept.id,button); updateSharingButton(concept.id);
+  button.onclick = () => {
+    sharingConcept = concept; paintShareDialog();
+    $('#share-dialog').showModal(); document.body.classList.add('share-modal-open');
+  };
+  return button;
+}
+function updateSharingButton(id) {
+  const button = shareButtons.get(id); if (!button) return;
+  const enabled = shares.some(s=>s.concept_id===id);
+  button.classList.toggle('is-shared',enabled);
+  button.title = enabled ? 'Share settings · Link enabled' : 'Share settings · Private';
+}
+function closeShareDialog() {
+  const dialog = $('#share-dialog'); if (dialog.open) dialog.close();
+  sharingConcept = null; document.body.classList.remove('share-modal-open');
+  $('#popup-share-link').value = '';
+}
+function paintShareDialog(message = '') {
+  if (!sharingConcept) return;
+  const share = shares.find(s=>s.concept_id===sharingConcept.id);
+  $('#share-concept-title').textContent = sharingConcept.title;
+  $('#share-enabled').checked = Boolean(share); $('#share-enabled').disabled = sharingBusy;
+  $('#share-dialog-status').textContent = message || (share ? 'Anyone with the link can view without an account.' : 'Link sharing is off. Only admins can view this concept.');
+  $('#popup-link-wrap').hidden = !share;
+  $('#popup-share-link').value = share ? `${location.origin}/?share=${share.token}` : '';
+  $('#popup-copy-link').disabled = sharingBusy || !share;
+}
+async function saveSharing() {
+  if (!sharingConcept || sharingBusy) return;
+  const id = sharingConcept.id, version = generation, enabled = $('#share-enabled').checked;
+  sharingBusy = true; $('#share-enabled').disabled = true; $('#popup-copy-link').disabled = true;
+  $('#share-dialog-status').textContent = 'Saving sharing settings…';
+  let message = '';
+  try {
+    const token = check(await client.rpc('set_concept_sharing',{p_concept_id:id,p_enabled:enabled}));
+    if (version !== generation) return;
+    shares = shares.filter(s=>s.concept_id!==id);
+    if (enabled) shares.push({concept_id:id,token});
+    updateSharingButton(id);
+    message = enabled ? 'Link sharing is on. Copy the link below.' : 'Link sharing is off. The old link no longer works when reloaded.';
+  } catch(e) { message = e.message || 'Unable to save. Please try again.'; }
+  finally {
+    if (version === generation) {
+      sharingBusy = false;
+      paintShareDialog(sharingConcept?.id === id ? message : '');
+    }
   }
-  toggle.onclick = () => run(toggle,async()=>{
-    const version = generation;
-    const enabled = !shares.some(s=>s.concept_id===concept.id);
-    const token = check(await client.rpc('set_concept_sharing',{p_concept_id:concept.id,p_enabled:enabled}));
-    if (version !== generation || !details.isConnected) return;
-    shares = shares.filter(s=>s.concept_id!==concept.id);
-    if (enabled) shares.push({concept_id:concept.id,token});
-    paint();
-    state.textContent = enabled ? 'Sharing enabled. Copy the link below.' : 'Sharing disabled. The old link no longer works when reloaded.';
-  });
-  copy.onclick = () => run(copy,async()=>{
-    await navigator.clipboard.writeText(input.value);
-    state.textContent = 'Share link copied.';
-  });
-  paint(); body.append(state,toggle,linkWrap); details.append(summary,body);
-  return details;
 }
 function shareToken() { return new URL(location.href).searchParams.get('share'); }
 async function showSharedConcept(token) {
@@ -157,6 +171,7 @@ async function showSharedConcept(token) {
   } catch(e) { if(version === generation && shareToken() === token) notice(e.message); }
 }
 async function route() {
+  closeShareDialog();
   document.documentElement.classList.toggle('shared-page',Boolean(shareToken()));
   if (shareToken()) return showSharedConcept(shareToken());
   $('#back').textContent = 'Back to library';
@@ -218,6 +233,22 @@ if (!url || !key) {
   $('#logout').onclick=e=>run(e.target,async()=>{
     check(await client.auth.signOut({scope:'local'})); session=null; recovery=false; history.replaceState({},'','/'); hidePrivate();
   });
+  $('#share-dialog-close').onclick=closeShareDialog;
+  $('#share-dialog').addEventListener('close',()=>{
+    sharingConcept=null; document.body.classList.remove('share-modal-open'); $('#popup-share-link').value='';
+  });
+  $('#share-dialog').addEventListener('click',e=>{
+    if (e.target !== $('#share-dialog')) return;
+    const r=e.target.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) closeShareDialog();
+  });
+  $('#share-enabled').onchange=saveSharing;
+  $('#popup-copy-link').onclick=async()=>{
+    const button=$('#popup-copy-link'); button.disabled=true;
+    try { await navigator.clipboard.writeText($('#popup-share-link').value); $('#share-dialog-status').textContent='Share link copied.'; }
+    catch { $('#share-dialog-status').textContent='Unable to copy. Select and copy the link manually.'; }
+    finally { button.disabled=sharingBusy||!sharingConcept||!shares.some(s=>s.concept_id===sharingConcept.id); }
+  };
   $('#search').oninput=renderLibrary;
   $('#back').onclick=()=>{history.pushState({},'','/');notice();void enter(session);};
   $('#fullscreen').onclick=e=>run(e.target,async()=>{await $('#concept-frame').requestFullscreen();});

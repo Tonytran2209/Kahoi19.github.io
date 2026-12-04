@@ -78,6 +78,22 @@
     <p class="hint">Concept content is displayed in an isolated preview.</p>
   </section>
 </main>
+<dialog id="share-dialog" aria-labelledby="share-dialog-title" aria-describedby="share-concept-title">
+  <div class="share-dialog-heading">
+    <div><h2 id="share-dialog-title">Share concept</h2><p id="share-concept-title"></p></div>
+    <button id="share-dialog-close" class="dialog-close" type="button" aria-label="Close share settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <label class="sharing-switch-row" for="share-enabled">
+    <span><strong>Anyone with the link</strong><span class="switch-description">Allow viewing without signing in</span></span>
+    <span class="switch-control"><input type="checkbox" role="switch" id="share-enabled" aria-label="Anyone with the link"><span class="switch-track" aria-hidden="true"></span></span>
+  </label>
+  <p id="share-dialog-status" class="hint" role="status" aria-live="polite"></p>
+  <div id="popup-link-wrap" hidden>
+    <label for="popup-share-link">Share link</label>
+    <div class="share-copy-row"><input id="popup-share-link" readonly aria-label="Share link"><button id="popup-copy-link" type="button" class="secondary">Copy link</button></div>
+    <p class="hint">Turning sharing off and on creates a new link. The old link stops working. Content already downloaded cannot be recalled.</p>
+  </div>
+</dialog>
 <footer>Independent creative concepts by F.Learning Studio. Not official client websites.</footer>
 <script type="module" src="/src/app.js"></script>
 </body>
