@@ -176,9 +176,12 @@ async function route() {
   closeShareDialog();
   document.documentElement.classList.toggle('shared-page',Boolean(shareToken()));
   if (shareToken()) return showSharedConcept(shareToken());
+  document.title = 'Concept Library | F.Learning Studio';
   $('#back').textContent = 'Back to library';
   $('#admin-toggle').setAttribute('aria-pressed','false');
-  if (!session || !profile || recovery) return;
+  if (recovery) return;
+  if (!session || !profile) return enter(session);
+  $('#auth').hidden = true; $('#account').hidden = false;
   const id = new URL(location.href).searchParams.get('concept');
   clearView(); $('#viewer').hidden = true; $('#library').hidden = false; $('#admin').hidden = true;
   if (!id) return;
@@ -289,7 +292,7 @@ if (!url || !key) {
     finally { button.disabled=sharingBusy||!sharingConcept||!shares.some(s=>s.concept_id===sharingConcept.id); }
   };
   $('#search').oninput=renderLibrary;
-  $('#back').onclick=()=>{history.pushState({},'','/');notice();void enter(session);};
+  $('#back').onclick=()=>{history.pushState({},'','/');notice();void route();};
   $('#fullscreen').onclick=e=>run(e.target,async()=>{await $('#concept-frame').requestFullscreen();});
   $('#admin-toggle').onclick=e=>run(e.target,async()=>{history.replaceState({},'','/');clearView();$('#viewer').hidden=true;$('#admin').hidden=false;$('#library').hidden=true;$('#admin-toggle').setAttribute('aria-pressed','true');});
   $('#admin-close').onclick=()=>{$('#admin').hidden=true;$('#library').hidden=false;$('#admin-toggle').setAttribute('aria-pressed','false');};

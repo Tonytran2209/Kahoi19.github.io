@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../src/app.js',import.meta.url),'utf8')
   .replace(/^import .*;\n/gm,'').replaceAll('import.meta.env','env');
 function app() {
   const nodes = new Map(), listeners = {}, timers = [];
-  let authCallback, requests = 0;
+  let authCallback, requests = 0, queries = 0;
   let respond = () => Promise.resolve({data:{id:'admin',email:'admin@example.com',role:'admin'}});
   const node = selector => {
     if (!nodes.has(selector)) nodes.set(selector, {
@@ -23,10 +23,12 @@ function app() {
   };
   const client = {
     auth:{onAuthStateChange(callback) { authCallback = callback; }},
-    from() {
+    from(table) {
+      queries++;
       const query = {
         select() { return query; }, eq() { return query; },
         single() { requests++; return respond(); },
+        maybeSingle:async () => ({data:table === 'concepts' ? {title:'Demo'} : {html:'<h1>Demo</h1>'}}),
         order:async () => ({data:[]}),
         then(resolve,reject) { return Promise.resolve({data:[]}).then(resolve,reject); }
       };
@@ -35,24 +37,30 @@ function app() {
   };
   const context = vm.createContext({
     env:{VITE_SUPABASE_URL:'https://example.com',VITE_SUPABASE_PUBLISHABLE_KEY:'test'},
-    createClient:() => client, URL, location:{href:'https://example.com/'},
+    createClient:() => client, prepareConcept:html => html, URL, location:{href:'https://example.com/'},
+    history:{pushState(state,title,path) { context.location.href = new URL(path,context.location.href).href; }},
     document:{querySelector:node,createElement:tag => node(Symbol(tag)),hidden:false,
       documentElement:{classList:{toggle() {},add() {}}},
       body:{classList:{remove() {}}},
       addEventListener:(event,callback) => { listeners[event] = callback; }},
-    window:{addEventListener() {}}, setTimeout:callback => timers.push(callback)
+    window:{addEventListener:(event,callback) => { listeners[event] = callback; }}, setTimeout:callback => timers.push(callback)
   });
   vm.runInContext(source,context);
   const settle = async () => { for(let i=0;i<30;i++) await Promise.resolve(); };
   return {
-    node, context, requests:() => requests,
+    node, context, requests:() => requests, queries:() => queries,
     respond(fn) { respond = fn; },
     async event(event,user='admin') {
       authCallback(event,user ? {user:{id:user,email:`${user}@example.com`}} : null);
       while(timers.length) timers.shift()();
       await settle();
     },
-    async visible() { listeners.visibilitychange(); await settle(); }
+    async visible() { listeners.visibilitychange(); await settle(); },
+    async back() { node('#back').onclick(); await settle(); },
+    async popstate(path) {
+      context.location.href = new URL(path,context.location.href).href;
+      listeners.popstate(); await settle();
+    }
   };
 }
 
@@ -165,4 +173,60 @@ test('shared concept is not reloaded on returning to its tab',async()=>{
   const requests = a.requests(); await a.visible();
   assert.equal(a.requests(),requests);
   assert.equal(a.node('#concept-frame').srcdoc,'running shared concept');
+});
+
+test('concept back button reuses library without session checks or rebuilding previews',async()=>{
+  const a = app(); await a.event('INITIAL_SESSION');
+  const cards = a.node('#grid').children, chips = a.node('#chips').children;
+  a.node('#search').value = 'saved search';
+  vm.runInContext("active='pharma'; previewCache.set('demo','preview')",a.context);
+  const resets = a.node('#upload-form').resets;
+  for (let i=0;i<3;i++) {
+    await a.popstate('/?concept=demo');
+    assert.equal(a.node('#concept-frame').srcdoc,'<h1>Demo</h1>');
+    const queries = a.queries();
+    await a.back();
+    assert.equal(a.queries(),queries);
+    assert.equal(a.node('#notice').textContent,'');
+    assert.equal(a.node('#library').hidden,false);
+    assert.equal(a.node('#viewer').hidden,true);
+    assert.equal(a.node('#grid').children,cards);
+    assert.equal(a.node('#chips').children,chips);
+    assert.equal(a.node('#upload-form').resets,resets);
+    assert.equal(a.node('#search').value,'saved search');
+    assert.equal(vm.runInContext('active',a.context),'pharma');
+    assert.equal(vm.runInContext("previewCache.get('demo')",a.context),'preview');
+  }
+});
+
+test('browser back reuses the library and restores account controls after a shared view',async()=>{
+  const a = app(); await a.event('INITIAL_SESSION');
+  a.node('#account').hidden = true; a.node('#viewer').hidden = false;
+  a.context.document.title = 'Shared concept';
+  const queries = a.queries();
+  await a.popstate('/');
+  assert.equal(a.queries(),queries);
+  assert.equal(a.node('#account').hidden,false);
+  assert.equal(a.node('#library').hidden,false);
+  assert.equal(a.node('#viewer').hidden,true);
+  assert.equal(a.context.document.title,'Concept Library | F.Learning Studio');
+});
+
+test('back from a direct shared link initializes the library only when it has not been loaded',async()=>{
+  const a = app();
+  vm.runInContext("session={user:{id:'admin',email:'admin@example.com'}}",a.context);
+  await a.back();
+  assert.equal(a.requests(),1);
+  assert.equal(a.node('#library').hidden,false);
+  assert.equal(a.node('#auth').hidden,true);
+});
+
+test('anonymous back from shared content opens sign in',async()=>{
+  const a = app(); await a.event('INITIAL_SESSION',null);
+  a.node('#auth').hidden = true; a.node('#viewer').hidden = false;
+  await a.back();
+  assert.equal(a.queries(),0);
+  assert.equal(a.node('#auth').hidden,false);
+  assert.equal(a.node('#viewer').hidden,true);
+  assert.equal(a.node('#notice').textContent,'');
 });
