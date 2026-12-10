@@ -205,7 +205,6 @@ async function enter(next) {
   if (shareToken() && !recovery) return showSharedConcept(shareToken());
   if (!next) return;
   $('#auth').hidden = true;
-  notice('Checking your session…');
   entering = true;
   const version = generation;
   try {
@@ -304,7 +303,6 @@ if (!url || !key) {
   });};
   window.addEventListener('popstate',()=>{notice();void route();});
   recovery=new URL(location.href).searchParams.has('recovery');
-  if (!shareToken()) notice('Checking your session…');
   client.auth.onAuthStateChange((event,next)=>{
     // Do not make awaited auth/database calls inside Supabase's auth callback.
     setTimeout(()=>void handleAuthChange(event,next),0);

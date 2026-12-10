@@ -64,17 +64,18 @@ function app() {
   };
 }
 
-test('initial session uses loading status instead of flashing sign in',async()=>{
+test('initial session restores silently without flashing sign in',async()=>{
   const a = app();
+  assert.equal(a.node('#notice').textContent,'');
   a.respond(() => new Promise(() => {}));
   await a.event('INITIAL_SESSION');
   assert.equal(a.node('#auth').hidden,true);
-  assert.equal(a.node('#notice').textContent,'Checking your session…');
+  assert.equal(a.node('#notice').textContent,'');
   await a.event('SIGNED_IN');
   assert.equal(a.requests(),1);
 });
 
-test('anonymous startup shows sign in and clears the loading status',async()=>{
+test('anonymous startup shows sign in without a session status message',async()=>{
   const a = app(); await a.event('INITIAL_SESSION',null);
   assert.equal(a.node('#auth').hidden,false);
   assert.equal(a.node('#notice').textContent,'');
