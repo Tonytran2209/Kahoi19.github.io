@@ -8,11 +8,13 @@ let client, session, profile, concepts = [], shares = [], active = 'all', genera
 const previewCache = new Map();
 let previewObserver, previewResizeObserver;
 let sharingConcept = null, sharingBusy = false;
+let profileRefresh = null, entering = false;
 const shareButtons = new Map();
 function notice(text = '') { $('#notice').textContent = text; }
 function check(result) { if (result.error) throw result.error; return result.data; }
 function clearView() { $('#concept-frame').removeAttribute('srcdoc'); $('#viewer-title').textContent = ''; }
 function hidePrivate() {
+  profileRefresh = null; entering = false;
   generation++; closeShareDialog(); sharingBusy = false; shareButtons.clear(); clearView(); previewCache.clear(); previewObserver?.disconnect(); previewResizeObserver?.disconnect(); concepts = []; shares = []; profile = null;
   ['library','admin','viewer','account','recovery'].forEach(id => $('#'+id).hidden = true);
   ['grid','chips'].forEach(id => $('#'+id).replaceChildren());
@@ -196,19 +198,56 @@ async function route() {
 async function enter(next) {
   document.documentElement.classList.toggle('shared-page',Boolean(shareToken()));
   if (!shareToken()) document.title = 'Concept Library | F.Learning Studio';
-  hidePrivate(); session = next;
+  hidePrivate(); session = next; notice();
   if (shareToken() && !recovery) return showSharedConcept(shareToken());
   if (!next) return;
+  $('#auth').hidden = true;
+  notice('Checking your session…');
+  entering = true;
   const version = generation;
   try {
     const p = check(await client.from('profiles').select('id,email,role').eq('id',next.user.id).single());
     if (version !== generation) return;
+    notice();
     profile = p; $('#auth').hidden = true; $('#account').hidden = false; $('#identity').textContent = `${next.user.email} · ${p.role}`;
     if (recovery) { $('#recovery').hidden = false; return; }
     $('#library').hidden = false; $('#admin-toggle').hidden = p.role !== 'admin';
     $('#library-caption').textContent = p.role === 'admin' ? 'Browse your concepts and manage shared links on each card.' : 'The library is for admins. Open a shared link to view a concept.';
     await loadLibrary(); if (version === generation) await route();
-  } catch (e) { if (version === generation) notice(e.message); }
+  } catch (e) {
+    if (version === generation) {
+      if (!profile) $('#auth').hidden = false;
+      notice(e.message);
+    }
+  } finally { if (version === generation) entering = false; }
+}
+async function refreshProfile() {
+  if (!session || !profile || recovery || shareToken()) return;
+  if (profileRefresh) return profileRefresh;
+  const version = generation, user = session.user;
+  const pending = (async () => {
+    try {
+      const p = check(await client.from('profiles').select('id,email,role').eq('id',user.id).single());
+      if (version !== generation) return;
+      if (p.role !== profile.role) { await enter(session); return; }
+      profile = p;
+      $('#identity').textContent = `${session.user.email} · ${p.role}`;
+    } catch (e) { if (version === generation) notice(e.message); }
+  })();
+  profileRefresh = pending;
+  try { await pending; } finally { if (profileRefresh === pending) profileRefresh = null; }
+}
+async function handleAuthChange(event, next) {
+  const sameUser = next && session?.user.id === next.user.id;
+  session = next;
+  if (event === 'TOKEN_REFRESHED') return;
+  if (event === 'SIGNED_OUT') recovery = false;
+  if (event === 'PASSWORD_RECOVERY') recovery = true;
+  else if (sameUser && (profile || entering || shareToken())) {
+    if (event === 'USER_UPDATED') await refreshProfile();
+    return;
+  }
+  await enter(next);
 }
 const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 if (!url || !key) {
@@ -262,13 +301,11 @@ if (!url || !key) {
   });};
   window.addEventListener('popstate',()=>{notice();void route();});
   recovery=new URL(location.href).searchParams.has('recovery');
+  if (!shareToken()) notice('Checking your session…');
   client.auth.onAuthStateChange((event,next)=>{
-    if(event==='PASSWORD_RECOVERY')recovery=true;
     // Do not make awaited auth/database calls inside Supabase's auth callback.
-    if(event==='SIGNED_OUT') {session=null;setTimeout(()=>void enter(null),0);}
-    else if(event!=='TOKEN_REFRESHED')setTimeout(()=>void enter(next),0);
-    else session=next;
+    setTimeout(()=>void handleAuthChange(event,next),0);
   });
   // Revalidate after returning to the tab (admin roles are enforced by RLS on every request).
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!recovery&&(session||shareToken()))void enter(session);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshProfile();});
 }
